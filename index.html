@@ -63,7 +63,11 @@
         <small style="color:#666; display:block; text-align:center;">
         Últimos 20 cálculos • Passe o mouse sobre os pontos para detalhes
         </small>
-
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.8rem;">
+          <button type="button" id="exportar-csv" class="btn-secundario">📊 Baixar CSV</button>
+          <button type="button" id="exportar-pdf" class="btn-secundario">📄 Imprimir PDF</button>
+          <button type="button" id="limpar-historico" class="btn-perigo">🗑️ Limpar</button>
+</div>
       <ul id="lista-historico"></ul>
     </section>
   </main>

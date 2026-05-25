@@ -66,3 +66,13 @@ canvas {
   border-radius: 6px;
   padding: 0.5rem;
 }
+
+.btn-secundario { background: var(--info); padding: 0.5rem 1rem; font-size: 0.9rem; }
+.btn-perigo { background: var(--erro); padding: 0.5rem 1rem; font-size: 0.9rem; margin: 0; }
+
+@media print {
+    body * { visibility: hidden; }
+    #historico, #historico * { visibility: visible; }
+    #historico { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
+    .btn-secundario, .btn-perigo, #grafico-historico { display: none !important; }
+}

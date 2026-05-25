@@ -256,6 +256,31 @@ function renderizarGrafico() {
     }
   });
 
+  // 📊 Exportar CSV
+document.getElementById('exportar-csv').addEventListener('click', () => {
+    const historico = JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]');
+    if (historico.length === 0) return alert('Histórico vazio.');
+    
+    const cabecalho = 'Data,Temp(°C),Precip(mm),Umidade(%),Solo(mm),Kc,Area(m²),Irrigar?,Volume(L)';
+    const linhas = historico.map(r => 
+        `${r.data},${r.temperatura},${r.precipitacao},${r.umidade},${r.solo},${r.kc},${r.area},${r.precisaIrrigar ? 'Sim' : 'Não'},${r.volumeLitros}`
+    ).join('\n');
+    
+    const blob = new Blob(['\uFEFF' + cabecalho + '\n' + linhas], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `historico-irrigacao-${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+});
+
+// 📄 Exportar PDF (via Impressão)
+document.getElementById('exportar-pdf').addEventListener('click', () => {
+    if (JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]').length === 0) {
+        return alert('Histórico vazio.');
+    }
+    window.print();
+});
+
 function salvarNoHistorico(registro) {
   // Salva timestamp para ordenação e data formatada para exibição
   registro.timestamp = Date.now();
