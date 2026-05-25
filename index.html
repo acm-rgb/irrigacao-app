@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Irrigação</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>💧 Calculadora de Irrigação</h1>
+    
+    <form id="form-irrigacao">
+      
+      <!-- 🔽 CAMPOS EXISTENTES (mantidos) -->
+      <label for="kc">Coeficiente da cultura (Kc):</label>
+      <input type="number" id="kc" step="0.05" min="0.1" max="2" required>
+      <small>Ex: 0.4 (fase inicial), 1.0 (máxima cobertura)</small>
+
+      <label for="area">Área irrigada (m²):</label>
+      <input type="number" id="area" step="1" min="1" required>
+
+      <!-- 🔽 NOVOS CAMPOS - ADICIONE AQUI -->
+      <label for="solo">Capacidade de água no solo (mm):</label>
+      <input type="number" id="solo" step="1" min="10" max="300" placeholder="Ex: 100" required>
+      <small>Quantidade máxima de água que o solo armazena por m²</small>
+
+      <label>Localização (para dados climáticos em tempo real):</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+        <div>
+          <label for="lat">Latitude:</label>
+          <input type="number" id="lat" step="0.01" min="-90" max="90" placeholder="-15.78" required>
+        </div>
+        <div>
+          <label for="lon">Longitude:</label>
+          <input type="number" id="lon" step="0.01" min="-180" max="180" placeholder="-47.92" required>
+        </div>
+      </div>
+      <small style="display:block; margin: -0.5rem 0 1rem;">
+        💡 Dica: Use <a href="https://latlong.net" target="_blank">latlong.net</a> para descobrir as coordenadas da sua região.
+      </small>
+      <!-- 🔼 FIM DOS NOVOS CAMPOS -->
+
+      <!-- 🔽 REMOVI: temperatura, precipitação e umidade (agora vêm da API) -->
+
+      <button type="submit">Calcular</button>
+    </form>
+
+    <section id="resultado" class="hidden">
+      <h2>Resultado</h2>
+      <p id="msg-resultado"></p>
+    </section>
+
+    <section id="historico">
+      <h2>📜 Histórico de Cálculos</h2>
+      <button id="limpar-historico">Limpar Histórico</button>
+      <ul id="lista-historico"></ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
