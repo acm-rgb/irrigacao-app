@@ -1,5 +1,5 @@
 # 💧 Calculadora de Irrigação Agrícola
-
+[![Release](https://img.shields.io/github/v/release/acm-rgb/irrigacao-app)](https://github.com/acm-rgb/irrigacao-app/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub Pages](https://img.shields.io/badge/demo-online-brightgreen)](https://acm-rgb.github.io/irrigacao-app/)
 
