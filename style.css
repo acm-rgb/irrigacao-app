@@ -56,3 +56,13 @@ li {
   font-size: 0.9rem;
   line-height: 1.4;
 }
+
+#grafico-historico {
+  max-width: 100%;
+}
+
+canvas {
+  background: white;
+  border-radius: 6px;
+  padding: 0.5rem;
+}

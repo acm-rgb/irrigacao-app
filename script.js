@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnLimpar = document.getElementById('limpar-historico');
 
   renderizarHistorico();
+  renderizarGrafico();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -65,6 +66,114 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+ // 📊 Função: Renderiza gráfico do histórico usando Chart.js
+function renderizarGrafico() {
+  const canvas = document.getElementById('grafico-historico');
+  const historico = JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]');
+
+  // Se não houver dados, destrói o gráfico e limpa o canvas
+  if (historico.length === 0) {
+    if (window.meuGrafico) {
+      window.meuGrafico.destroy();
+      window.meuGrafico = null;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+
+  // Inverte para mostrar do mais antigo ao mais recente (esquerda → direita)
+  const dadosOrdenados = [...historico].sort((a, b) => a.timestamp - b.timestamp);
+
+  // Usa a data já formatada (string) diretamente como rótulo
+  const rotulos = dadosOrdenados.map(r => r.data);
+
+  const volumes = dadosOrdenados.map(r => r.precisaIrrigar ? r.volumeLitros : 0);
+  const temperaturas = dadosOrdenados.map(r => r.temperatura);
+
+  // Destrói gráfico anterior (evita sobreposição ao recarregar)
+  if (window.meuGrafico) {
+    window.meuGrafico.destroy();
+  }
+
+  // Cria o novo gráfico com dois eixos Y (volume + temperatura)
+  window.meuGrafico = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: rotulos,
+      datasets: [
+        {
+          label: 'Volume (L)',
+          data: volumes,
+          borderColor: '#2c5f2d',
+          backgroundColor: 'rgba(44, 95, 45, 0.15)',
+          fill: true,
+          tension: 0.3,
+          yAxisID: 'y',
+          pointRadius: 5,
+          pointHoverRadius: 7
+        },
+        {
+          label: 'Temperatura (°C)',
+          data: temperaturas,
+          borderColor: '#e67e22',
+          backgroundColor: 'rgba(230, 126, 34, 0.1)',
+          fill: false,
+          tension: 0.3,
+          yAxisID: 'y1',
+          borderDash: [5, 5],
+          pointRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { font: { size: 12 } }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const label = ctx.dataset.label || '';
+              const valor = ctx.parsed.y;
+              return `${label}: ${valor.toFixed(1)}`;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          type: 'linear',
+          position: 'left',
+          title: { display: true, text: 'Volume (litros)' },
+          beginAtZero: true
+        },
+        y1: {
+          type: 'linear',
+          position: 'right',
+          title: { display: true, text: 'Temperatura (°C)' },
+          grid: { drawOnChartArea: false }
+        },
+        x: {
+          title: { display: true, text: 'Data/Hora do cálculo' },
+          ticks: { 
+            maxRotation: 45, 
+            minRotation: 45,
+            maxTicksLimit: 10  // Limita número de rótulos para não ficar lotado
+          }
+        }
+      }
+    }
+  });
+}
+
   // 🌤️ Função: Busca clima na Open-Meteo
   async function buscarClimaOpenMeteo(lat, lon) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,rain&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
@@ -85,36 +194,43 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // 🧮 Função: Cálculo com fórmula aprimorada
   function calcularIrrigacao(d) {
-    // ET0 por Hargreaves-Samani simplificado
-    const ra = calcularRadiacaoExtraterrestre(d.lat, new Date());
-    const et0 = 0.0023 * (d.temperatura + 17.8) * Math.sqrt(Math.max(0, d.tmax - d.tmin)) * ra;
-    
-    const necessidadeMm = et0 * d.kc;
-    
-    // Precipitação efetiva ajustada por umidade
-    const fatorUmidade = 1 - (d.umidade / 100) * 0.3;
-    const precipEfetiva = d.precipitacao * fatorUmidade;
-    
-    // Déficit considerando capacidade do solo
-    const deficitBruto = Math.max(0, necessidadeMm - precipEfetiva);
-    const aguaDisponivel = Math.min(d.solo, precipEfetiva); // simplificação
-    const deficitReal = Math.max(0, deficitBruto - (d.solo - aguaDisponivel));
-    
-    const precisa = deficitReal > 0.5;
-    const volume = Math.round(deficitReal * d.area); // 1mm = 1L/m²
+  // 🌞 ET0 por Hargreaves-Samani (demanda atmosférica)
+  const ra = calcularRadiacaoExtraterrestre(d.lat, new Date());
+  const et0 = 0.0023 * (d.temperatura + 17.8) * Math.sqrt(Math.max(0, d.tmax - d.tmin)) * ra;
+  
+  // 🌱 Necessidade da cultura
+  const necessidadeMm = et0 * d.kc;
+  
+  // 🌧️ Chuva efetiva (ajustada pela umidade do ar)
+  const fatorUmidade = 1 - (d.umidade / 100) * 0.3;
+  const precipEfetiva = d.precipitacao * fatorUmidade;
+  
+  // 💧 Déficit diário: o que a planta precisa MENOS o que já recebeu
+  const deficitDiario = Math.max(0, necessidadeMm - precipEfetiva);
+  
+  // 🌍 Lâmina de irrigação recomendada
+  // Quanto maior a capacidade do solo, maior a margem de segurança aplicada
+  // Fator: 1 + (solo/200) significa que solo de 100mm adiciona 50% de margem
+  const laminaIrrigacao = deficitDiario > 0 
+    ? deficitDiario * (1 + d.solo / 200)
+    : 0;
+  
+  // 🔢 Resultados finais
+  const volume = Math.round(laminaIrrigacao * d.area); // 1mm em 1m² = 1L
+  const precisa = laminaIrrigacao > 0.5;
 
-    return {
-      precisa,
-      volume,
-      et0: et0.toFixed(2),
-      deficit: deficitReal.toFixed(2),
-      mensagem: precisa 
-        ? `✅ Irrigar: ~${volume}L para ${d.area}m² (déficit: ${deficitReal.toFixed(1)}mm)`
-        : `🌧️ Solo com água suficiente. Não irrigar.`
-    };
-  }
+  return {
+    precisa,
+    volume,
+    et0: et0.toFixed(2),
+    deficit: deficitDiario.toFixed(2),
+    lamina: laminaIrrigacao.toFixed(2),
+    mensagem: precisa 
+      ? `✅ Irrigar: ~${volume}L para ${d.area}m² (lâmina: ${laminaIrrigacao.toFixed(1)}mm)`
+      : `🌧️ Solo com água suficiente. Não irrigar.`
+  };
+}
 
   // 🌍 Radiação extraterrestre aproximada (por latitude e dia do ano)
   function calcularRadiacaoExtraterrestre(lat, data) {
@@ -136,16 +252,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (confirm('Apagar histórico local?')) {
       localStorage.removeItem('historicoIrrigacao');
       renderizarHistorico();
+      renderizarGrafico();
     }
   });
 
-  function salvarNoHistorico(registro) {
-    const historico = JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]');
-    historico.unshift(registro);
-    if (historico.length > 50) historico.pop();
-    localStorage.setItem('historicoIrrigacao', JSON.stringify(historico));
-    renderizarHistorico();
-  }
+function salvarNoHistorico(registro) {
+  // Salva timestamp para ordenação e data formatada para exibição
+  registro.timestamp = Date.now();
+  registro.data = new Date().toLocaleString('pt-BR');
+  
+  const historico = JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]');
+  historico.unshift(registro); // Adiciona no topo
+  if (historico.length > 50) historico.pop(); // Mantém só os 50 mais recentes
+  localStorage.setItem('historicoIrrigacao', JSON.stringify(historico));
+  renderizarHistorico();
+  renderizarGrafico();
+}
 
   function renderizarHistorico() {
     const historico = JSON.parse(localStorage.getItem('historicoIrrigacao') || '[]');

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Calculadora de Irrigação</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <main>
@@ -54,6 +55,15 @@
     <section id="historico">
       <h2>📜 Histórico de Cálculos</h2>
       <button id="limpar-historico">Limpar Histórico</button>
+      
+      <h3>📊 Evolução do Volume de Irrigação</h3>
+        <div style="position: relative; height: 300px; margin: 1rem 0;">
+        <canvas id="grafico-historico"></canvas>
+        </div>
+        <small style="color:#666; display:block; text-align:center;">
+        Últimos 20 cálculos • Passe o mouse sobre os pontos para detalhes
+        </small>
+
       <ul id="lista-historico"></ul>
     </section>
   </main>
